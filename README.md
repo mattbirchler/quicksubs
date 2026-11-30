@@ -29,13 +29,16 @@ Requires macOS 26 (Tahoe) or later.
 quicksubs episode.mp3                    # transcript next to the input as .txt
 quicksubs episode.mp3 -f srt -f vtt      # subtitle files instead
 quicksubs video.mp4 -o ~/Transcripts/    # write into a directory
+quicksubs video.mp4 -f srt --translate es,de   # also write Spanish and German subtitles
+quicksubs video.mp4 -f srt --burn-in     # also save a copy with subtitles in the picture
 quicksubs episode.mp3 --engine whisper   # use OpenAI Whisper instead of Apple
 quicksubs episode.mp3 --clean-up         # AI pass that fixes transcription errors
 quicksubs episode.mp3 --json -q          # silent run, JSON result on stdout
 quicksubs bench episode.mp3 --runs 10    # measure transcription speed
+quicksubs models                         # list downloaded models and their sizes
 ```
 
-There are two subcommands, `transcribe` and `bench`. `transcribe` is the
+There are three subcommands, `transcribe`, `bench`, and `models`. `transcribe` is the
 default, so `quicksubs episode.mp3` and `quicksubs transcribe episode.mp3` are
 the same command and every existing script keeps working.
 
@@ -61,6 +64,65 @@ With `--json` you get a machine-readable summary:
 }
 ```
 
+## Formats
+
+Pick one or more output formats with `-f`:
+
+| Format | Flag | Notes |
+| --- | --- | --- |
+| Plain text | `-f txt` (default) | The transcript as text |
+| SubRip | `-f srt` | Subtitles |
+| WebVTT | `-f vtt` | Subtitles |
+| JSON | `-f json` | Segments with word-level timing |
+| Markdown | `-f md` | |
+| Word | `-f docx` | |
+
+## Subtitle presets
+
+`--preset` shapes SRT and VTT files for where they are going:
+
+| Preset | Shape |
+| --- | --- |
+| `youtube` | Two lines of up to 42 characters, at most 6 seconds on screen |
+| `broadcast` | Two lines of up to 42 characters, at most 7 seconds, with a short gap between cues |
+| `vertical` | One short line of up to 22 characters, for Reels, Shorts, and TikTok |
+| `classic` | One long line of up to 120 characters, the way quicksubs 1.6 and earlier wrote subtitles |
+| `custom` | The custom style you set in the Quick Subtitles app |
+
+Without `--preset`, quicksubs uses the app's setting if the app is installed,
+and `youtube` otherwise. `--max-chars` and `--max-lines` override the preset's
+characters per line and lines per subtitle.
+
+```sh
+quicksubs short.mp4 -f srt --preset vertical
+quicksubs talk.mp4 -f srt --preset youtube --max-chars 36
+```
+
+## Translation
+
+`--translate` also writes every format you asked for in other languages,
+translated on your Mac with Apple's Translation. The timing carries over, so
+each language is a real subtitle file.
+
+```sh
+quicksubs video.mp4 -f srt --translate es,de,ja
+```
+
+That writes `video.srt`, `video.es.srt`, `video.de.srt`, and `video.ja.srt`.
+If a language is not installed yet, add it in System Settings > General >
+Language & Region > Translation Languages.
+
+## Burned-in subtitles
+
+`--burn-in` also saves a copy of a video with the subtitles in the picture,
+as `name.subtitled.mp4`. Add `--burn-in-language` to use one of your
+`--translate` languages instead of the original.
+
+```sh
+quicksubs video.mp4 -f srt --burn-in
+quicksubs video.mp4 -f srt --translate es --burn-in --burn-in-language es
+```
+
 ## Engines
 
 Pick the speech engine with `--engine`:
@@ -70,6 +132,7 @@ Pick the speech engine with `--engine`:
 | Apple SpeechAnalyzer | `--engine apple` (default) | On-device, no download |
 | OpenAI Whisper | `--engine whisper` | Highest accuracy, about 626 MB model |
 | NVIDIA Parakeet | `--engine parakeet` | Fastest, about 400 MB model |
+| NVIDIA Parakeet V2 | `--engine parakeet-v2` | English only, about 400 MB model |
 
 The first Whisper or Parakeet run downloads that engine's model once and
 reuses it on every later run. If the Quick Subtitles Mac app has already
@@ -83,6 +146,13 @@ Parakeet transcribes several stretches of a long file at the same time, up to
 decoded in the background while transcription is already under way; set
 `QUICKSUBS_PARAKEET_DECODE_FIRST=1` to decode the whole file first instead.
 
+`--locale` sets the spoken language, as a language (`de`) or a full locale
+(`en-US`). Left off, Apple uses your system language, and Whisper and Parakeet
+detect the language on their own.
+
+`quicksubs models` lists the Whisper and Parakeet models on disk and how much
+space they take. `quicksubs models delete <model>` (or `all`) removes them.
+
 Not sure which one to pick on your Mac? Benchmark them (see below).
 
 ## AI clean-up
@@ -94,7 +164,7 @@ This is the one part of quicksubs that uses the network.
 
 ```sh
 quicksubs episode.mp3 --clean-up --api-key "$GEMINI_KEY"
-quicksubs episode.mp3 --clean-up --model gemini-2.5-pro
+quicksubs episode.mp3 --clean-up --model gemini-4-neon
 ```
 
 Pick the model with `--model`. Anything Gemini currently offers will work; the
@@ -102,11 +172,12 @@ models the Quick Subtitles app ships with are:
 
 | Model | Notes |
 | --- | --- |
-| `gemini-2.5-flash` | Default. Fast and cheap. |
-| `gemini-3-flash-preview` | Newer flash model, preview. |
-| `gemini-3.5-flash` | Newest flash model. |
-| `gemini-2.5-pro` | Slower, better at tricky audio. |
-| `gemini-3-pro-preview` | Newest pro model, preview. |
+| `gemini-3.8-flash` | Default. |
+| `gemini-3.5-flash-lite` | |
+| `gemini-4-hydrogen` | |
+| `gemini-4-argon` | |
+| `gemini-4-neon` | |
+| `gemini-4-carbon` | |
 
 `--provider` exists for future providers but only accepts `gemini` today.
 
