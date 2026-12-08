@@ -1,7 +1,8 @@
 # quicksubs
 
 Transcribe audio and video files from your Mac's command line, using Apple's
-on-device speech engine or, optionally, OpenAI Whisper or NVIDIA Parakeet.
+on-device speech engine or, optionally, OpenAI Whisper, NVIDIA Parakeet, or
+Cohere Transcribe.
 `quicksubs` is the CLI companion to
 [Quick Subtitles](https://quickstuff.app), a Mac app for turning audio and
 video into transcripts and subtitle files.
@@ -32,6 +33,7 @@ quicksubs video.mp4 -o ~/Transcripts/    # write into a directory
 quicksubs video.mp4 -f srt --translate es,de   # also write Spanish and German subtitles
 quicksubs video.mp4 -f srt --burn-in     # also save a copy with subtitles in the picture
 quicksubs episode.mp3 --engine whisper   # use OpenAI Whisper instead of Apple
+quicksubs episode.mp3 --engine cohere    # use Cohere Transcribe
 quicksubs episode.mp3 --clean-up         # AI pass that fixes transcription errors
 quicksubs episode.mp3 --json -q          # silent run, JSON result on stdout
 quicksubs bench episode.mp3 --runs 10    # measure transcription speed
@@ -133,8 +135,9 @@ Pick the speech engine with `--engine`:
 | OpenAI Whisper | `--engine whisper` | Highest accuracy, about 626 MB model |
 | NVIDIA Parakeet | `--engine parakeet` | Fastest, about 400 MB model |
 | NVIDIA Parakeet V2 | `--engine parakeet-v2` | English only, about 400 MB model |
+| Cohere Transcribe 2 Nano | `--engine cohere` | Built for accuracy, 14 languages, about 510 MB model |
 
-The first Whisper or Parakeet run downloads that engine's model once and
+The first Whisper, Parakeet, or Cohere run downloads that engine's model once and
 reuses it on every later run. If the Quick Subtitles Mac app has already
 downloaded the model, quicksubs reuses that copy instead of downloading a
 second one. Setting `QUICKSUBS_NO_APP_SETTINGS=1` skips reusing the app's copy
@@ -146,11 +149,19 @@ Parakeet transcribes several stretches of a long file at the same time, up to
 decoded in the background while transcription is already under way; set
 `QUICKSUBS_PARAKEET_DECODE_FIRST=1` to decode the whole file first instead.
 
-`--locale` sets the spoken language, as a language (`de`) or a full locale
-(`en-US`). Left off, Apple uses your system language, and Whisper and Parakeet
-detect the language on their own.
+Cohere (new in 1.8.0) is the one to try when names, numbers, and punctuation
+matter more than raw speed. It covers Arabic, Chinese, Dutch, English, French,
+German, Greek, Italian, Japanese, Korean, Polish, Portuguese, Spanish, and
+Vietnamese. The first run after the download takes about 30 seconds while
+macOS gets the model ready, and it's quick after that. By default it writes a
+clean transcript, without the "uh"s and repeated words; set
+`QUICKSUBS_COHERE_VERBATIM=1` to keep them.
 
-`quicksubs models` lists the Whisper and Parakeet models on disk and how much
+`--locale` sets the spoken language, as a language (`de`) or a full locale
+(`en-US`). Left off, Apple uses your system language, and Whisper, Parakeet,
+and Cohere detect the language on their own.
+
+`quicksubs models` lists the Whisper, Parakeet, and Cohere models on disk and how much
 space they take. `quicksubs models delete <model>` (or `all`) removes them.
 
 Not sure which one to pick on your Mac? Benchmark them (see below).
@@ -200,7 +211,7 @@ quicksubs bench episode.mp3 --runs 30 --cooldown 15   # look for thermal throttl
 | --- | --- | --- |
 | `--runs <n>` | 5 | Measured runs per engine (1 to 50). |
 | `--warmup <n>` | 1 | Unmeasured warmup runs per engine (0 to 10). |
-| `--engine <e>` | apple | `apple`, `whisper`, or `parakeet`. Repeat to test several. |
+| `--engine <e>` | apple | `apple`, `whisper`, `parakeet`, `parakeet-v2`, or `cohere`. Repeat to test several. |
 | `--cooldown <s>` | 0 | Seconds to pause between runs (0 to 600). |
 | `--locale <id>` | auto | Same as `transcribe`. |
 | `--csv <path>` | none | Write a results CSV. |
