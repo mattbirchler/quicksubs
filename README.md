@@ -33,6 +33,7 @@ quicksubs video.mp4 -o ~/Transcripts/    # write into a directory
 quicksubs video.mp4 -f srt --translate es,de   # also write Spanish and German subtitles
 quicksubs video.mp4 -f srt --burn-in     # also save a copy with subtitles in the picture
 quicksubs episode.mp3 --engine whisper   # use OpenAI Whisper instead of Apple
+quicksubs episode.mp3 --engine parakeet-ultra   # use NVIDIA Parakeet Ultra, the fastest
 quicksubs episode.mp3 --engine cohere    # use Cohere Transcribe
 quicksubs episode.mp3 --clean-up         # AI pass that fixes transcription errors
 quicksubs episode.mp3 --json -q          # silent run, JSON result on stdout
@@ -133,7 +134,8 @@ Pick the speech engine with `--engine`:
 | --- | --- | --- |
 | Apple SpeechAnalyzer | `--engine apple` (default) | On-device, no download |
 | OpenAI Whisper | `--engine whisper` | Highest accuracy, about 626 MB model |
-| NVIDIA Parakeet | `--engine parakeet` | Fastest, about 400 MB model |
+| NVIDIA Parakeet Ultra | `--engine parakeet-ultra` | Fastest, and the recommended Parakeet, 25 languages, about 632 MB model |
+| NVIDIA Parakeet V3 | `--engine parakeet` | Just as fast but less accurate than Ultra, about 480 MB model |
 | NVIDIA Parakeet V2 | `--engine parakeet-v2` | English only, about 400 MB model |
 | Cohere Transcribe 2 Nano | `--engine cohere` | Built for accuracy, 14 languages, about 510 MB model |
 
@@ -142,6 +144,14 @@ reuses it on every later run. If the Quick Subtitles Mac app has already
 downloaded the model, quicksubs reuses that copy instead of downloading a
 second one. Setting `QUICKSUBS_NO_APP_SETTINGS=1` skips reusing the app's copy
 (see Configuration) and downloads quicksubs' own.
+
+Parakeet Ultra (new in 1.9.0) is a more accurate version of Parakeet V3 that
+runs at the same speed. `--engine parakeet` still means V3, so existing scripts
+keep working the way they did.
+
+Whisper also works on several parts of a file at once as of 1.9.0, up to 8
+depending on your Mac. Set `QUICKSUBS_WHISPER_CHUNKS=1` to go back to one at a
+time.
 
 Parakeet transcribes several stretches of a long file at the same time, up to
 4 depending on your Mac, and the transcript is the same either way. Set
@@ -203,7 +213,7 @@ on a MacBook Air and a Mac Studio, export both CSVs, and graph them together.
 
 ```sh
 quicksubs bench episode.mp3
-quicksubs bench episode.mp3 --runs 20 --engine apple --engine parakeet --csv results.csv
+quicksubs bench episode.mp3 --runs 20 --engine apple --engine parakeet-ultra --csv results.csv
 quicksubs bench episode.mp3 --runs 30 --cooldown 15   # look for thermal throttling
 ```
 
@@ -211,7 +221,7 @@ quicksubs bench episode.mp3 --runs 30 --cooldown 15   # look for thermal throttl
 | --- | --- | --- |
 | `--runs <n>` | 5 | Measured runs per engine (1 to 50). |
 | `--warmup <n>` | 1 | Unmeasured warmup runs per engine (0 to 10). |
-| `--engine <e>` | apple | `apple`, `whisper`, `parakeet`, `parakeet-v2`, or `cohere`. Repeat to test several. |
+| `--engine <e>` | apple | `apple`, `whisper`, `parakeet-ultra`, `parakeet`, `parakeet-v2`, or `cohere`. Repeat to test several. |
 | `--cooldown <s>` | 0 | Seconds to pause between runs (0 to 600). |
 | `--locale <id>` | auto | Same as `transcribe`. |
 | `--csv <path>` | none | Write a results CSV. |
@@ -333,7 +343,7 @@ srt=$(quicksubs episode.mp3 -f srt --json -q | jq -r '.outputs[0]')
 Find the fastest engine on this Mac:
 
 ```sh
-quicksubs bench episode.mp3 --engine apple --engine whisper --engine parakeet \
+quicksubs bench episode.mp3 --engine apple --engine whisper --engine parakeet-ultra \
   --runs 5 --json -q | jq -r '.stats | max_by(.mean) | .engine'
 ```
 
